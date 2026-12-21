@@ -1,5 +1,17 @@
-import { drawMap, type MapBox, type MapHandle } from '@heyanurai/map';
-import { ItemView, MarkdownView, TFile, debounce, setIcon, type WorkspaceLeaf } from 'obsidian';
+import { drawMap, type MapBox, type MapHandle, type TextEdit } from '@heyanurai/map';
+import {
+	Component,
+	ItemView,
+	MarkdownRenderer,
+	MarkdownView,
+	Notice,
+	Scope,
+	TFile,
+	debounce,
+	setIcon,
+	type WorkspaceLeaf,
+} from 'obsidian';
+import { boxMenu } from './box-menu';
 
 export const MAP_VIEW = 'anur-map';
 
@@ -9,13 +21,15 @@ const REDRAW_MS = 300;
 /** In a narrow sidebar the map starts at a size its text can be read at, not shrunk to fit. */
 const MIN_FIT_SCALE = 0.7;
 
-/** The note in front as Anur's mind map, read-only, in the sidebar. */
+/** The note in front as Anur's mind map, in the sidebar. Every change it makes goes through the note's editor. */
 export class MapView extends ItemView {
 	private file: TFile | null = null;
 	private text = '';
 	private map: MapHandle | null = null;
 	private host!: HTMLElement;
 	private empty!: HTMLElement;
+	/** What the hover card's text loaded, unloaded with the next. */
+	private card: Component | null = null;
 	/** Counts redraws, so a slow read never draws over a newer note. */
 	private turn = 0;
 
@@ -25,6 +39,10 @@ export class MapView extends ItemView {
 	) {
 		super(leaf);
 		this.navigation = false;
+		// On a picked box these name it; Obsidian's own F2 would rename the file.
+		this.scope = new Scope(this.app.scope);
+		this.scope.register([], 'F2', () => this.renamePicked());
+		this.scope.register(['Mod'], 'Enter', () => this.renamePicked());
 	}
 
 	getViewType() {
@@ -109,7 +127,10 @@ export class MapView extends ItemView {
 			return;
 		}
 		// What's being typed, before Obsidian saves it; else the file.
-		const text = this.noteLeaf(file)?.view.editor.getValue() ?? (await this.app.vault.cachedRead(file));
+		const view = this.noteLeaf(file)?.view;
+		// In reading view the editor can be empty, so only the editing view's is read.
+		const typed = view?.getMode() === 'source' ? view.editor.getValue() : null;
+		const text = typed ?? (await this.app.vault.cachedRead(file));
 		if (turn !== this.turn) return;
 		this.text = text;
 		// The path, not the name: two notes named alike are still two notes.
@@ -120,8 +141,71 @@ export class MapView extends ItemView {
 				minFitScale: MIN_FIT_SCALE,
 				onBox: (box) => void this.jump(box),
 				boxActions: () => [{ label: 'Ask on this in Anur', run: () => this.openInAnur(this.file) }],
+				onMenu: (box, event) => {
+					if (this.map) boxMenu(this.map, box, event, () => this.openInAnur(this.file));
+				},
+				card: (el, markdown) => this.showText(el, markdown),
+				edit: {
+					text: () => this.live(),
+					apply: (edits) => this.apply(edits),
+					undo: () => this.editor()?.undo(),
+					redo: () => this.editor()?.redo(),
+					onRefused: (why) => new Notice(why),
+				},
 			});
 		}
+	}
+
+	/** False when it did, so the key goes no further. */
+	private renamePicked() {
+		const box = this.map?.selected();
+		if (!box || !this.host.contains(this.host.doc.activeElement)) return;
+		this.map?.rename(box.id);
+		return false;
+	}
+
+	private editor() {
+		return this.file ? this.noteLeaf(this.file)?.view.editor : undefined;
+	}
+
+	/**
+	 * The note as it is now, or null when it can't be changed: closed, there is nothing to undo
+	 * it in, and in reading view Obsidian wouldn't save it.
+	 */
+	private live() {
+		const view = this.file && this.noteLeaf(this.file)?.view;
+		if (view?.getMode() === 'source') return view.editor.getValue();
+		new Notice(
+			view
+				? 'Switch the note to editing view to change it on the map.'
+				: 'Open the note to change it on the map.',
+		);
+		return null;
+	}
+
+	/** One change to the note's editor, so one undo. */
+	private apply(edits: TextEdit[]) {
+		const editor = this.editor();
+		if (!editor) return;
+		editor.transaction(
+			{
+				changes: edits.map((e) => ({
+					from: editor.offsetToPos(e.from),
+					to: editor.offsetToPos(e.to),
+					text: e.insert,
+				})),
+			},
+			'anur-map',
+		);
+		this.text = editor.getValue();
+	}
+
+	/** A box's text, drawn as Obsidian draws it: links, pictures and all. */
+	private showText(el: HTMLElement, markdown: string) {
+		if (this.card) this.removeChild(this.card);
+		this.card = this.addChild(new Component());
+		el.addClass('markdown-rendered');
+		void MarkdownRenderer.render(this.app, markdown, el, this.file?.path ?? '', this.card);
 	}
 
 	/** Where the note is open, the one in front first. */
@@ -143,6 +227,8 @@ export class MapView extends ItemView {
 		// Lines, not offsets: the editor counts a Windows line ending as one character.
 		const line = box.from === null ? 0 : this.text.slice(0, box.from).split('\n').length - 1;
 		const leaf = this.noteLeaf(file) ?? this.app.workspace.getLeaf(false);
-		await leaf.openFile(file, { active: true, eState: { line } });
+		// The keyboard stays on the map, for its own keys.
+		await leaf.openFile(file, { active: false, eState: { line } });
+		this.map?.select(box.id);
 	}
 }
