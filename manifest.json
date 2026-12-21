@@ -1,0 +1,10 @@
+{
+	"id": "open-in-anur",
+	"name": "Open in Anur",
+	"version": "1.0.0",
+	"minAppVersion": "1.7.2",
+	"description": "Open your vault or the current note in Anur, a mind map you think on and get work done on with your coding agent.",
+	"author": "Anur",
+	"authorUrl": "https://heyanur.ai",
+	"isDesktopOnly": true
+}
