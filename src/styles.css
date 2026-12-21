@@ -57,3 +57,50 @@
 .anur-map-host .anur-map-box:focus-within {
 	z-index: 1;
 }
+
+.anur-map-host .anur-map-crumb button {
+	height: auto;
+	padding: 1px 8px;
+	border: 0;
+	background: var(--background-modifier-hover);
+	box-shadow: none;
+	color: var(--slate);
+	font-size: 12px;
+}
+
+/* Obsidian styles every text field; the map's takes its box's look. */
+.anur-map-host input.anur-map-field,
+.anur-map-host input.anur-map-field:hover,
+.anur-map-host input.anur-map-field:focus {
+	height: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font: inherit;
+}
+
+.anur-map-card > :first-child {
+	margin-top: 0;
+}
+
+.anur-map-card > :last-child {
+	margin-bottom: 0;
+}
+
+/* At the top: Obsidian's status bar covers the bottom of the sidebar. */
+.anur-map-host .anur-map-keys {
+	top: 0;
+	bottom: auto;
+	background: var(--background-secondary);
+}
+
+.anur-map-host .anur-map-crumb {
+	top: 44px;
+}
+
+/* The box being dragged goes over all of them. */
+.anur-map-host .anur-map-box.held {
+	z-index: 3;
+}
