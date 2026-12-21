@@ -112,11 +112,12 @@ export class MapView extends ItemView {
 		const file = this.app.workspace.getActiveFile();
 		if (file?.extension === 'md' && file !== this.file) {
 			this.file = file;
-			await this.draw();
+			await this.draw(true);
 		} else if (!this.file) await this.draw();
 	}
 
-	private async draw() {
+	/** `opened` when the note just came in front: its editor can still hold the last note's text. */
+	private async draw(opened = false) {
 		const turn = ++this.turn;
 		const { file } = this;
 		this.host.toggle(file !== null);
@@ -129,7 +130,7 @@ export class MapView extends ItemView {
 		// What's being typed, before Obsidian saves it; else the file.
 		const view = this.noteLeaf(file)?.view;
 		// In reading view the editor can be empty, so only the editing view's is read.
-		const typed = view?.getMode() === 'source' ? view.editor.getValue() : null;
+		const typed = !opened && view?.getMode() === 'source' ? view.editor.getValue() : null;
 		const text = typed ?? (await this.app.vault.cachedRead(file));
 		if (turn !== this.turn) return;
 		this.text = text;
