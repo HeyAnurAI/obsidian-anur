@@ -14,7 +14,8 @@ const context = await esbuild.context({
 	banner: {
 		js: banner,
 	},
-	entryPoints: ['src/main.ts'],
+	// The map brings its own @lezer: Anur's parser, at the versions it's tested with.
+	entryPoints: { main: 'src/main.ts', styles: 'src/styles.css' },
 	bundle: true,
 	external: [
 		'obsidian',
@@ -27,9 +28,6 @@ const context = await esbuild.context({
 		'@codemirror/search',
 		'@codemirror/state',
 		'@codemirror/view',
-		'@lezer/common',
-		'@lezer/highlight',
-		'@lezer/lr',
 		...builtinModules,
 	],
 	format: 'cjs',
@@ -37,7 +35,7 @@ const context = await esbuild.context({
 	logLevel: 'info',
 	sourcemap: prod ? false : 'inline',
 	treeShaking: true,
-	outfile: 'main.js',
+	outdir: '.',
 	minify: prod,
 });
 

@@ -1,13 +1,24 @@
 import { FileSystemAdapter, Modal, Notice, Plugin, TFile, type App } from 'obsidian';
 import { openInAnur } from './launch';
+import { MAP_VIEW, MapView } from './map-view';
 
 const INSTALL_PAGE = 'https://heyanur.ai';
 
-/** Opens the vault, or the note in front, in Anur. */
+/** Opens the vault, or the note in front, in Anur, and shows the note as Anur's map. */
 export default class OpenInAnur extends Plugin {
 	onload() {
+		this.registerView(MAP_VIEW, (leaf) => new MapView(leaf, (file) => void this.open(file)));
+
+		this.addRibbonIcon('waypoints', 'Show the Anur map', () => void this.showMap());
+
 		this.addRibbonIcon('network', 'Open in Anur', () => {
 			void this.open(this.app.workspace.getActiveFile());
+		});
+
+		this.addCommand({
+			id: 'show-map',
+			name: 'Show the map',
+			callback: () => void this.showMap(),
 		});
 
 		this.addCommand({
@@ -38,6 +49,16 @@ export default class OpenInAnur extends Plugin {
 				);
 			}),
 		);
+	}
+
+	/** Shows the map panel, in the right sidebar the first time. */
+	private async showMap() {
+		const { workspace } = this.app;
+		const open = workspace.getLeavesOfType(MAP_VIEW)[0];
+		const leaf = open ?? workspace.getRightLeaf(false);
+		if (!leaf) return;
+		if (!open) await leaf.setViewState({ type: MAP_VIEW });
+		await workspace.revealLeaf(leaf);
 	}
 
 	/** The note when it's Markdown, else the vault: Anur opens a note inside its vault. */

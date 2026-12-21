@@ -1,9 +1,9 @@
 {
 	"id": "open-in-anur",
 	"name": "Open in Anur",
-	"version": "1.0.2",
+	"version": "1.1.0",
 	"minAppVersion": "1.7.2",
-	"description": "Open your vault or the current note in Anur, a mind map you think on and get work done on with your coding agent.",
+	"description": "See your note as a mind map beside it, and open it or your vault in Anur, a mind map you think on and get work done on with your coding agent.",
 	"author": "Anur",
 	"authorUrl": "https://heyanur.ai",
 	"isDesktopOnly": true

@@ -1,0 +1,59 @@
+@import '@heyanurai/map/map.css';
+
+.workspace-leaf-content .anur-map-view {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+	overflow: hidden;
+}
+
+.anur-map-host {
+	flex: 1;
+	min-height: 0;
+}
+
+/* Obsidian's theme for the surfaces and type; Anur's own colors for the branches. */
+.anur-map-host .anur-map {
+	--canvas: transparent;
+	--sheet: var(--background-primary);
+	--ink: var(--text-normal);
+	--slate: var(--text-muted);
+	--rule: var(--background-modifier-border);
+	--font-ui: var(--font-interface);
+}
+
+.theme-light .anur-map-host .anur-map {
+	color-scheme: light;
+}
+
+.theme-dark .anur-map-host .anur-map {
+	color-scheme: dark;
+}
+
+/* Obsidian styles every button; the map's keep their own shape. */
+.anur-map-host button.anur-map-fold {
+	height: 18px;
+	padding: 0 4px;
+	border: 1px solid var(--map-line);
+	border-radius: 9px;
+	background: var(--sheet);
+	box-shadow: none;
+	color: var(--slate);
+	font-size: 10px;
+	line-height: 16px;
+}
+
+.anur-map-host .anur-map-acts button {
+	height: auto;
+	padding: 3px 8px;
+	border: 1px solid var(--rule);
+	background: var(--sheet);
+	color: var(--ink);
+	font-size: 12px;
+}
+
+/* The hovered box's buttons go over its neighbours. */
+.anur-map-host .anur-map-box:hover,
+.anur-map-host .anur-map-box:focus-within {
+	z-index: 1;
+}
