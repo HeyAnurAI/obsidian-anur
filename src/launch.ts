@@ -1,5 +1,4 @@
 import { execFile, spawn } from 'child_process';
-import { existsSync } from 'fs';
 import { join } from 'path';
 
 /** Anur's Mac bundle ID: `open -b` finds the app wherever it is installed. */
@@ -8,9 +7,7 @@ const MAC_BUNDLE_ID = 'ai.heyanur.anur-desktop';
 /** Where Anur's Windows installer puts it: per user, without an administrator. */
 function windowsExe(): string | null {
 	const local = process.env.LOCALAPPDATA;
-	if (!local) return null;
-	const exe = join(local, 'Programs', 'Anur', 'Anur.exe');
-	return existsSync(exe) ? exe : null;
+	return local ? join(local, 'Programs', 'Anur', 'Anur.exe') : null;
 }
 
 export type Outcome = 'opened' | 'not-installed' | 'unsupported';
@@ -28,8 +25,15 @@ export function openInAnur(path: string, platform: NodeJS.Platform = process.pla
 	if (platform === 'win32') {
 		const exe = windowsExe();
 		if (!exe) return Promise.resolve('not-installed');
-		spawn(exe, [path], { detached: true, stdio: 'ignore' }).unref();
-		return Promise.resolve('opened');
+		return new Promise((resolve) => {
+			// Starting fails with ENOENT when Anur isn't installed there.
+			const child = spawn(exe, [path], { detached: true, stdio: 'ignore' });
+			child.once('error', () => resolve('not-installed'));
+			child.once('spawn', () => {
+				child.unref();
+				resolve('opened');
+			});
+		});
 	}
 	return Promise.resolve('unsupported');
 }

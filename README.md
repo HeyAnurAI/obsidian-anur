@@ -24,7 +24,7 @@ Or download it for [macOS](https://apps.heyanur.ai/mac/Anur.dmg) or [Windows](ht
 
 ## How it works
 
-The plugin hands the vault's folder, or the note's file, to the Anur app on your computer. On macOS it runs `open -b ai.heyanur.anur-desktop <path>`; on Windows it starts `%LOCALAPPDATA%\Programs\Anur\Anur.exe <path>`. It is desktop only, because it starts another app.
+The plugin hands the vault's folder, or the note's file, to the Anur app on your computer. On macOS it runs `open -b ai.heyanur.anur-desktop <path>`; on Windows it starts `%LOCALAPPDATA%\Programs\Anur\Anur.exe <path>`. It is desktop only, because it starts another app; that is all it uses Node's `child_process` for, and it uses nothing else from Node.
 
 - No network requests, accounts, ads or telemetry.
 - It reads nothing in your vault and changes nothing in it. It only gets the vault's path from Obsidian.
