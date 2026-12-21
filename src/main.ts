@@ -1,5 +1,4 @@
 import { FileSystemAdapter, Modal, Notice, Plugin, TFile, type App } from 'obsidian';
-import { join } from 'path';
 import { openInAnur } from './launch';
 
 const INSTALL_PAGE = 'https://heyanur.ai';
@@ -48,8 +47,8 @@ export default class OpenInAnur extends Plugin {
 			new Notice('Open in Anur needs a vault on this computer.');
 			return;
 		}
-		const vault = adapter.getBasePath();
-		const target = file && file.extension === 'md' ? join(vault, file.path) : vault;
+		const target =
+			file && file.extension === 'md' ? adapter.getFullPath(file.path) : adapter.getBasePath();
 		const outcome = await openInAnur(target);
 		if (outcome === 'not-installed') new InstallAnur(this.app).open();
 		else if (outcome === 'unsupported') new Notice('Anur runs on macOS and Windows.');
